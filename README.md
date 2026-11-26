@@ -1,82 +1,79 @@
 # Antigravity 汉化（Windows 版）
 
-Antigravity 界面汉化工具 —— **不修改任何安装文件**，通过 CDP（Chrome DevTools
-Protocol）把 MutationObserver 翻译引擎注入运行中的界面内存，官方更新不受影响。
+Google Antigravity 2.x 界面汉化工具 —— **不修改任何安装文件**，通过 CDP（Chrome DevTools
+Protocol）把 MutationObserver 翻译引擎注入运行中的界面，官方更新不受影响。
 
-> 移植说明：原项目为 macOS 版（见 `LICENSE`）。本仓库为 Windows 适配版——
-> tasklist 进程检测、netstat 端口扫描、注册表 Run 项自启、.lnk 快捷方式、
-> MessageBox 结果弹窗；核心翻译引擎（MutationObserver + 禁区隔离）与原项目一致。
+> 适用于 Antigravity 2.x（已在 2.35.2 验证）。旧版 Antigravity IDE 的 Python 实现见 tag
+> [`v1-legacy`](../../tree/v1-legacy)。
 
 ## 特性
 
-- **零第三方依赖**：内置迷你 WebSocket 客户端（MiniWS），Python 3.7+ 标准库直接可跑
-- **官方升级免疫**：不碰安装文件；CDP 端口随机分配、自动发现（DevToolsActivePort →
-  端口缓存 → netstat 扫描三级探测）
-- **自动守护 + 故障恢复**：注册表 Run 项登录自启（pythonw 无窗口，每 5 秒巡检）；
-  Windows 计划任务每分钟检查一次守护进程，意外退出后自动重启。打开 Antigravity
-  几秒内自动变中文；页面重载冲掉翻译也会自动补注
-- **只翻界面不翻内容**：会话标题、代码、终端输出、文件路径、输入框内容保持原样；
-  产品名（Antigravity / Gemini / MCP 等）原样保留
-- **可自助补词**：`caiji.py` 采集未翻译文案 / 检测官方更新后的失效词条
+- **零第三方依赖**：Node.js 22+ 自带 `fetch` / `WebSocket`，无需 `npm install`
+- **官方升级免疫**：不碰安装文件，升级后直接可用
+- **双击即中文**：桌面快捷方式带调试端口启动 Antigravity 并自动注入；页面重载、新窗口自动补注；
+  Antigravity 退出后启动器自动结束
+- **只翻界面不翻内容**：代码、终端、输入框、Markdown 会话内容保持原样；
+  产品名、模型名、技能描述原样保留
+- **可自助补词**：`collect.js` 采集当前界面未翻译的英文
 
-## 快速开始
+## 要求
+
+- Windows 10/11
+- [Node.js](https://nodejs.org/) 22 或更高版本（需在 PATH 中）
+- Antigravity 2.x，默认用户级安装路径 `%LOCALAPPDATA%\Programs\antigravity`
+
+## 安装
 
 ```powershell
-# 1. 克隆后进入目录，先自检
-python jack.py --check-syntax
-
-# 2. 注入正在运行的 Antigravity（或用它直接启动并注入）
-python jack.py --no-launch
-python jack.py            # 未运行则先启动再注入，并守护 30 秒
-
-# 3. 注册登录自启守护、每分钟故障恢复任务，再生成桌面快捷方式
-python jack.py --install
-python jack.py --create-shortcut
+git clone https://github.com/zhou2030109-glitch/antigravity-hanhua-windows.git
+cd antigravity-hanhua-windows
+powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-恢复英文：未安装守护时，正常重开 Antigravity 即可；已执行 `--install` 时，
-先运行 `python jack.py --uninstall`，再重开 Antigravity。
-彻底卸载：`python jack.py --uninstall`，再删除本目录与桌面快捷方式。
+会在桌面生成 `Antigravity.lnk`（借用原版图标）。之后**从这个快捷方式启动** Antigravity 即为中文。
 
-## 命令一览
+> 若 Antigravity 已通过开始菜单 / 任务栏等其他入口打开（未开启调试端口），需先彻底退出，
+> 再从桌面快捷方式启动。
 
-```
-python jack.py --status          # 状态：进程 / CDP 端口 / 引擎 / 自启
-python jack.py --no-launch       # 只注入正在运行的实例
-python jack.py --daemon          # 常驻守护（--install 会自动拉起）
-python jack.py --recover         # 单次健康检查，守护进程退出时拉起（计划任务调用）
-python jack.py --install         # 注册 HKCU Run 自启及每分钟故障恢复任务
-python jack.py --uninstall       # 停止守护 + 移除自启和恢复任务
-python jack.py --click           # 双击模式：没开就启动，然后注入（快捷方式用它）
-python jack.py --create-shortcut # 生成「Antigravity 汉化」.lnk（借用原版图标）
-python jack.py --check-syntax    # 四层自检：AST / JSON / 结构不变量 / JS 语法
-python caiji.py                  # 采集界面未翻译英文 → pending.json
-python caiji.py --misses         # 检测失效词条 → misses.json
+卸载：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
 ```
 
-守护日志：`%LOCALAPPDATA%\com.nick.jack-hanhua\antigravity-hanhua.log`
+然后删除本目录即可。恢复英文：从开始菜单正常启动 Antigravity。
 
-若升级自旧版，重新执行一次 `python jack.py --install`，才会注册故障恢复任务。
-可运行 `python jack.py --status` 确认显示“登录自启 + 每分钟自动恢复”。
-恢复任务名为 `AntigravityHanhuaRecovery`，只有当前用户已登录时才运行；
-守护进程意外退出后最多约一分钟重新拉起。若计划任务注册失败，安装命令会报错，
-不会把仅有注册表自启的状态误报成完整安装。
+## 文件说明
+
+| 文件 | 作用 |
+| --- | --- |
+| `launcher.js` | 以 `--remote-debugging-port=0` 启动 Antigravity，读取 `DevToolsActivePort`，向界面页面注入引擎并持续监视新页面 |
+| `engine.js` | 翻译引擎：词典 + 正则规则 + MutationObserver，带禁区隔离 |
+| `zh.json` | 中文词典 `{"原文": "译文"}` |
+| `start.vbs` | 无窗口启动 `launcher.js`（快捷方式调用） |
+| `install.ps1` | 生成 / 删除桌面快捷方式 |
+| `collect.js` | 采集当前界面未翻译文案 → `untranslated.txt` |
 
 ## 补充词条
 
-译文按 `{"原文": "译文"}` 加进 `dicts/`（`common.json` 通用词 / `ui_v2.json`
-界面文案），下次注入自动生效。三条铁律：只写完整 UI 字符串；不翻用户内容和
-产品名；带变量的句子走引擎里的 `REGEX_RULES`。
+1. 从桌面快捷方式启动 Antigravity，打开想要补全的页面 / 菜单 / 对话框
+2. 运行 `node collect.js`，未翻译文案追加到 `untranslated.txt`（可多次运行累积）
+3. 把需要的条目以 `"原文": "译文"` 加进 `zh.json`，重启 Antigravity 生效
+
+规则：只写完整 UI 字符串；不翻用户内容和产品名；带变量的句子加到 `engine.js` 的 `RULES`。
 
 ## 原理
 
-Antigravity（Electron）启动时会在 127.0.0.1 随机端口开放 CDP。本工具发现该端口后，
-通过 `Page.addScriptToEvaluateOnNewDocument` + `Runtime.evaluate` 注入翻译引擎：
-MutationObserver 监听 DOM 变化，按词典与正则规则翻译界面文本，并用禁区清单
-（编辑器 / 终端 / 输入框 / 会话内容）与原文暂存（`data-ag-i18n`）保护用户数据。
+Antigravity 2.x 是 Electron 应用，界面由本地 language server 通过 `https://127.0.0.1:<端口>/`
+提供。带 `--remote-debugging-port` 启动时 Electron 会开放 CDP，并把实际端口写入
+`%APPDATA%\Antigravity\DevToolsActivePort`。启动器据此连接界面页面，先 `Page.enable`，
+再用 `Page.addScriptToEvaluateOnNewDocument` + `Runtime.evaluate` 注入引擎。
 
-字典共 2252 条词条（`ui_v2.json` 2225 + `common.json` 27）。
+## 安全提示
+
+调试端口只监听 `127.0.0.1`，但在 Antigravity 运行期间，本机任何程序都可以通过它控制
+Antigravity。不放心时请从开始菜单正常启动（即英文界面）。
 
 ## License
 
-MIT（沿自原 macOS 项目，见 `LICENSE`）
+MIT，见 `LICENSE`

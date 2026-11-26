@@ -1,4 +1,2 @@
-__pycache__/
-*.pyc
-pending.json
-misses.json
+node_modules/
+untranslated.txt
